@@ -1,5 +1,8 @@
 name: Compilar i Publicar Executable
 
+permissions:
+  contents: write
+
 on:
   push:
     tags:
@@ -63,20 +66,19 @@ jobs:
           name: executable-macos-latest
           path: release_files/
 
+      - name: Comprovar fitxers descarregats
+        run: ls -la release_files/
+
       - name: Publicar Release al Repositori de Codi
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            release_files/iaDaina.exe
-            release_files/iaDaina
+          files: release_files/*
           generate_release_notes: true
 
       - name: Publicar Release al Repositori Públic Aparador
         uses: softprops/action-gh-release@v2
         with:
           repository: evalvgal/provaCompilacio-releases
-          token: ${{ secrets.GITHUB_TOKEN }}
-          files: |
-            release_files/iaDaina.exe
-            release_files/iaDaina
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          files: release_files/*
           generate_release_notes: true
