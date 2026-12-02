@@ -79,6 +79,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           repository: evalvgal/provaCompilacio-releases
-          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          token: ${{ secrets.RELEASES_REP0_T0KEN }}
           files: release_files/*
           generate_release_notes: true
