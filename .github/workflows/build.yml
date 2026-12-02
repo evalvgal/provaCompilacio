@@ -3,19 +3,19 @@ name: Compilar i Publicar Executable
 on:
   push:
     tags:
-      - 'v*' # S'activa automàticament quan pugues una etiqueta de versió (ex: v1.0.0)
+      - 'v*' # S'activa automàticament quan puges un tag que comenci per "v" (ex: v1.0.0-Beta)
 
 jobs:
   build:
     name: Compilar per a ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-
     strategy:
+      fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest] # Generarà l'executable per a Windows i Mac
+        os: [windows-latest, macos-latest]
 
     steps:
-      - name: Copiar codi del repositori
+      - name: Descarregar el codi del repositori
         uses: actions/checkout@v4
 
       - name: Configurar Python
@@ -23,18 +23,60 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instal·lar dependències i PyInstaller
+      - name: Instal·lar dependències (pygame-ce i pyinstaller)
         run: |
           python -m pip install --upgrade pip
           pip install pygame-ce pyinstaller
 
-      - name: Generar executable amb PyInstaller
+      - name: Compilar amb PyInstaller (Windows)
+        if: matrix.os == 'windows-latest'
         run: |
-          pyinstaller --noconsole --onefile iaDaina.py
+          pyinstaller --noconfirm --onefile --windowed --name "iaDaina" iaDaina.py
 
-      - name: Pujar fitxers a les Releases de GitHub
+      - name: Compilar amb PyInstaller (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name "iaDaina" iaDaina.py
+
+      - name: Pujar artefactes temporals
+        uses: actions/upload-artifact@v4
+        with:
+          name: executable-${{ matrix.os }}
+          path: dist/
+
+  release:
+    name: Publicar Releases (Codi i Aparador)
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    steps:
+      - name: Descarregar artefacte de Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: executable-windows-latest
+          path: release_files/
+
+      - name: Descarregar artefacte de macOS
+        uses: actions/download-artifact@v4
+        with:
+          name: executable-macos-latest
+          path: release_files/
+
+      - name: Publicar Release al Repositori de Codi
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            release_files/iaDaina.exe
+            release_files/iaDaina
+          generate_release_notes: true
+
+      - name: Publicar Release al Repositori Públic Aparador
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: evalvgal/provaCompilacio-releases
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            release_files/iaDaina.exe
+            release_files/iaDaina
+          generate_release_notes: true
