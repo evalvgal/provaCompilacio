@@ -31,15 +31,27 @@ jobs:
           python -m pip install --upgrade pip
           pip install pygame-ce pyinstaller
 
-      - name: Compilar amb PyInstaller (Windows)
-        if: matrix.os == 'windows-latest'
+      - name: Compilar amb PyInstaller
         run: |
           pyinstaller --noconfirm --onefile --windowed --name "iaDaina" iaDaina.py
 
-      - name: Compilar amb PyInstaller (macOS)
+      - name: Renombrar executable per a Windows
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}"
+          Rename-Item "dist/iaDaina.exe" "iaDaina(windows)-$version.exe"
+
+      - name: Renombrar executable per a macOS
         if: matrix.os == 'macos-latest'
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name "iaDaina" iaDaina.py
+          VERSION="${{ github.ref_name }}"
+          # Si PyInstaller genera una app bundle (.app) o un binari directe:
+          if [ -d "dist/iaDaina.app" ]; then
+            mv "dist/iaDaina.app" "dist/iaDaina(macOS)-$VERSION.app"
+          else
+            mv "dist/iaDaina" "dist/iaDaina(macOS)-$VERSION"
+          fi
 
       - name: Pujar artefactes temporals
         uses: actions/upload-artifact@v4
