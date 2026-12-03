@@ -42,16 +42,13 @@ jobs:
           $version = "${{ github.ref_name }}"
           Rename-Item "dist/iaDaina.exe" "iaDaina(windows)-$version.exe"
 
-      - name: Renombrar executable per a macOS
+      - name: Empaquetar i renombrar aplicació per a macOS
         if: matrix.os == 'macos-latest'
         run: |
           VERSION="${{ github.ref_name }}"
-          # Si PyInstaller genera una app bundle (.app) o un binari directe:
-          if [ -d "dist/iaDaina.app" ]; then
-            mv "dist/iaDaina.app" "dist/iaDaina(macOS)-$VERSION.app"
-          else
-            mv "dist/iaDaina" "dist/iaDaina(macOS)-$VERSION"
-          fi
+          rm -f "dist/iaDaina"
+          ditto -c -k --sequesterRsrc --keepParent "dist/iaDaina.app" "dist/iaDaina(macOS)-$VERSION.zip"
+          rm -rf "dist/iaDaina.app"
 
       - name: Pujar artefactes temporals
         uses: actions/upload-artifact@v4
