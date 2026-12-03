@@ -33,22 +33,22 @@ jobs:
 
       - name: Compilar amb PyInstaller
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name "iaDaina" iaDaina.py
+          pyinstaller --noconfirm --onefile --windowed --name "provaCompilacio" iaDaina.py
 
       - name: Renombrar executable per a Windows
         if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}"
-          Rename-Item "dist/iaDaina.exe" "iaDaina(windows)-$version.exe"
+          Rename-Item "dist/provaCompilacio.exe" "provaCompilacio(windows)-$version.exe"
 
       - name: Empaquetar i renombrar aplicació per a macOS
         if: matrix.os == 'macos-latest'
         run: |
           VERSION="${{ github.ref_name }}"
-          rm -f "dist/iaDaina"
-          ditto -c -k --sequesterRsrc --keepParent "dist/iaDaina.app" "dist/iaDaina(macOS)-$VERSION.zip"
-          rm -rf "dist/iaDaina.app"
+          rm -f "dist/provaCompilacio"
+          ditto -c -k --sequesterRsrc --keepParent "dist/provaCompilacio.app" "dist/provaCompilacio(macOS)-$VERSION.zip"
+          rm -rf "dist/provaCompilacio.app"
 
       - name: Pujar artefactes temporals
         uses: actions/upload-artifact@v4
