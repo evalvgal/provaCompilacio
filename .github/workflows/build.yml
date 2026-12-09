@@ -4,7 +4,7 @@ permissions:
 on:
   push:
     tags:
-      - 'v*' # S'activa automàticament quan puges un tag que comenci per "v"
+      - 'v*'
 jobs:
   build:
     name: Compilar per a ${{ matrix.os }}
@@ -12,7 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15]
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: macos-15
+            platform: macOS-AppleSilicon
+          - os: macos-15-intel
+            platform: macOS-Intel
     steps:
       - name: Descarregar el codi del repositori
         uses: actions/checkout@v4
@@ -23,12 +29,13 @@ jobs:
       - name: Instal·lar dependències (pygame-ce i pyinstaller)
         run: |
           python -m pip install --upgrade pip
-          pip install pygame-ce pyinstaller
+          python -m pip install pygame-ce pyinstaller
       - name: Compilar amb PyInstaller
         run: |
           pyinstaller --noconfirm --onefile --windowed --name "provaCompilacio" iaDaina.py
       - name: Comprovar compatibilitat macOS
-        if: matrix.os == 'macos-15'
+        if: runner.os == 'macOS'
+        shell: bash
         run: |
           echo "=== Versió de macOS del runner ==="
           sw_vers
@@ -44,22 +51,23 @@ jobs:
           echo "=== Configuració Info.plist ==="
           plutil -p dist/provaCompilacio.app/Contents/Info.plist
       - name: Renombrar executable per a Windows
-        if: matrix.os == 'windows-latest'
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}"
           Rename-Item "dist/provaCompilacio.exe" "provaCompilacio(windows)-$version.exe"
-      - name: Empaquetar i renombrar aplicació per a macOS
-        if: matrix.os == 'macos-15'
+      - name: Empaquetar aplicació per a macOS
+        if: runner.os == 'macOS'
+        shell: bash
         run: |
           VERSION="${{ github.ref_name }}"
           rm -f "dist/provaCompilacio"
-          ditto -c -k --sequesterRsrc --keepParent "dist/provaCompilacio.app" "dist/provaCompilacio(macOS)-$VERSION.zip"
+          ditto -c -k --sequesterRsrc --keepParent "dist/provaCompilacio.app" "dist/provaCompilacio(${{ matrix.platform }})-$VERSION.zip"
           rm -rf "dist/provaCompilacio.app"
       - name: Pujar artefactes temporals
         uses: actions/upload-artifact@v4
         with:
-          name: executable-${{ matrix.os }}
+          name: executable-${{ matrix.platform }}
           path: dist/
   release:
     name: Publicar Releases (Codi i Aparador)
@@ -67,16 +75,12 @@ jobs:
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
-      - name: Descarregar artefacte de Windows
+      - name: Descarregar tots els artefactes
         uses: actions/download-artifact@v4
         with:
-          name: executable-windows-latest
+          pattern: executable-*
           path: release_files/
-      - name: Descarregar artefacte de macOS
-        uses: actions/download-artifact@v4
-        with:
-          name: executable-macos-15
-          path: release_files/
+          merge-multiple: true
       - name: Comprovar fitxers descarregats
         run: ls -la release_files/
       - name: Publicar Release al Repositori de Codi
